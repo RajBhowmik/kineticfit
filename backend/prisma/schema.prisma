@@ -1,0 +1,123 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  sport        String?
+  height       Float?
+  weight       Float?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  motionSessions      MotionSession[]
+  trainingPlans       TrainingPlan[]
+  recoveryLogs        RecoveryLog[]
+  teamMemberships     TeamMember[]
+  ownedTeams          Team[]              @relation("TeamOwner")
+  gearRecommendations GearRecommendation[]
+}
+
+model MotionSession {
+  id              String   @id @default(cuid())
+  userId          String
+  sessionType     String
+  duration        Int
+  avgIntensity    Float
+  peakForce       Float
+  strideSymmetry  Float?
+  jointAngles     Json?
+  notes           String?
+  createdAt       DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model TrainingPlan {
+  id         String   @id @default(cuid())
+  userId     String
+  name       String
+  goal       String
+  weeklyLoad Int
+  difficulty String
+  workouts   Json
+  aiNotes    String?
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model RecoveryLog {
+  id            String   @id @default(cuid())
+  userId        String
+  date          DateTime
+  recoveryScore Float
+  sleepHours    Float
+  hrv           Float?
+  soreness      Int
+  mood          Int
+  notes         String?
+  createdAt     DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Team {
+  id        String   @id @default(cuid())
+  name      String
+  sport     String
+  code      String   @unique
+  ownerId   String
+  createdAt DateTime @default(now())
+
+  owner   User         @relation("TeamOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  members TeamMember[]
+
+  @@index([ownerId])
+}
+
+model TeamMember {
+  id       String   @id @default(cuid())
+  teamId   String
+  userId   String
+  role     String   @default("member")
+  joinedAt DateTime @default(now())
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, userId])
+  @@index([userId])
+}
+
+model GearRecommendation {
+  id               String   @id @default(cuid())
+  userId           String
+  gearType         String
+  gearName         String
+  reason           String
+  compressionZones Json?
+  materialRec      String?
+  fitScore         Float
+  createdAt        DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
